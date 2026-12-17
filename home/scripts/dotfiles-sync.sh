@@ -127,6 +127,18 @@ echo "base folders"
 ensure_dir "$HOME/code/_privat"
 ensure_dir "$HOME/code/_work"
 
+echo "launch agents"
+ensure_dir "$HOME/Library/LaunchAgents"
+for src in "$REPO"/mac/launchd/*.plist; do
+  label="$(basename "$src" .plist)"
+  dst="$HOME/Library/LaunchAgents/$label.plist"
+  link "$src" "$dst"
+  if ! launchctl print "gui/$UID/$label" >/dev/null 2>&1; then
+    act "load launch agent $label"
+    [ "$DRY_RUN" -eq 1 ] || launchctl bootstrap "gui/$UID" "$dst"
+  fi
+done
+
 echo
 if [ "$CHANGED" -eq 0 ]; then
   echo "in sync — nothing to do"
