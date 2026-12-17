@@ -128,16 +128,24 @@ ensure_dir "$HOME/code/_privat"
 ensure_dir "$HOME/code/_work"
 
 echo "launch agents"
-ensure_dir "$HOME/Library/LaunchAgents"
-for src in "$REPO"/mac/launchd/*.plist; do
-  label="$(basename "$src" .plist)"
-  dst="$HOME/Library/LaunchAgents/$label.plist"
-  link "$src" "$dst"
-  if ! launchctl print "gui/$UID/$label" >/dev/null 2>&1; then
+if launchctl print "gui/$UID" >/dev/null 2>&1; then
+  ensure_dir "$HOME/Library/LaunchAgents"
+  for src in "$REPO"/mac/launchd/*.plist; do
+    label="$(basename "$src" .plist)"
+    dst="$HOME/Library/LaunchAgents/$label.plist"
+    if cmp -s "$src" "$dst" && launchctl print "gui/$UID/$label" >/dev/null 2>&1; then
+      continue
+    fi
     act "load launch agent $label"
-    [ "$DRY_RUN" -eq 1 ] || launchctl bootstrap "gui/$UID" "$dst"
-  fi
-done
+    [ "$DRY_RUN" -eq 1 ] && continue
+    launchctl bootout "gui/$UID/$label" 2>/dev/null || true
+    cp "$src" "$dst"
+    # Without the copy, the next sync retries.
+    launchctl bootstrap "gui/$UID" "$dst" || { rm -f "$dst"; exit 1; }
+  done
+else
+  say "SKIP no GUI session"
+fi
 
 echo
 if [ "$CHANGED" -eq 0 ]; then
