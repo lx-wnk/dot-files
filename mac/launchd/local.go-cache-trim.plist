@@ -8,7 +8,7 @@
   <array>
     <string>/bin/sh</string>
     <string>-c</string>
-    <string>exec find "$HOME/Library/Caches/go-build" -type f \( -name '*-a' -o -name '*-d' \) -mmin +1440 -delete</string>
+    <string>exec find "${HOME:?}/Library/Caches/go-build" -mindepth 2 -maxdepth 2 -type f \( -name '*-a' -o -name '*-d' \) -mmin +1440 -delete</string>
   </array>
   <key>StartCalendarInterval</key>
   <dict>
